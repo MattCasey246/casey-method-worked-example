@@ -6,7 +6,7 @@ clients; this backend is the ops/observability view over the shared estate.
 
 The one thing the backend owns is the WORLD TICK: advancing the mock sensor
 estate one step. That mutation deliberately lives here, not in an MCP tool, so
-the MCP surface stays read-only (guardrail story for Thursday's agent).
+the MCP surface stays read-only (guardrail story for a guarded agent that could sit on top).
 
 Run:  .venv/bin/uvicorn dashboard.backend:app --port 8123 --app-dir <repo root>
 """

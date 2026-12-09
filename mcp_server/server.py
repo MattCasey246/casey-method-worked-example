@@ -9,13 +9,17 @@ Inspect with MCP Inspector:      npx @modelcontextprotocol/inspector .venv/bin/p
 Register in Claude Code:         claude mcp add housing-demo -- <abs path>/.venv/bin/python -m mcp_server.server
 
 Design notes (full rationale in ADR.md):
-- STDIO over StreamableHTTP: local, single-client, zero network surface.
-- Tools are query-only. No mutation tools — the world is mutated by the
-  dashboard's tick simulator, not by the MCP layer, which keeps Thursday's
-  guardrail story clean (the agent physically cannot write).
+- STDIO over StreamableHTTP: local, single-client, no listening port on this
+  server.
+- Tools are query-only. No tool changes estate data — the world is mutated by
+  the dashboard's tick simulator, not by the MCP layer. The only write this
+  server makes is the audit log. This is by construction in code, not enforced
+  by the OS.
 - Resources expose records as attachable context; tools answer queries.
-- Every tool call / resource read / notification is appended to
-  logs/events.jsonl (Stage 5 observability) — the dashboard tails that file.
+- Each tool call / resource read that reaches its handler, and each
+  notification, is appended to logs/events.jsonl (Stage 5 observability) — the
+  dashboard tails that file. Calls rejected by argument validation are not
+  logged.
 """
 import asyncio
 import json

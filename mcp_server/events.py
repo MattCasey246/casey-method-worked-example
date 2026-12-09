@@ -1,7 +1,7 @@
 """Structured event log shared by the MCP server and the dashboard (Stage 5 observability).
 
-Every tool call, resource read and notification is appended as one JSON line to
-logs/events.jsonl. The dashboard backend tails this file, so the UI shows real
+Each tool call and resource read that reaches its handler, and each
+notification, is appended as one JSON line to logs/events.jsonl. The dashboard backend tails this file, so the UI shows real
 MCP traffic rather than a mock feed. Append-only JSONL keeps the writer dumb
 and crash-safe; the reader owns interpretation.
 """

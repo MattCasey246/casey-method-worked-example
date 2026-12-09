@@ -69,16 +69,28 @@ Per-case detail + summary metrics are written to `results/results_<timestamp>.js
 - **MCP server (STDIO):** `.venv/bin/python -m mcp_server.server` — 4 read-only tools
   (`list_repairs`, `get_repair`, `get_property_sensors`, `search_asset_docs`),
   property resources, damp-risk `resources/updated` notifications. A working
-  example of the method's least-capability integration pattern: read-only
-  surface by construction, typed narrow tools.
+  example of the method's least-capability integration pattern: no tool
+  changes estate data, typed narrow tools. The only write the server makes is
+  the audit log, and this is by construction in code, not enforced by the OS.
   Register in Claude Code: `claude mcp add housing-demo -- $(pwd)/.venv/bin/python -m mcp_server.server`
 - **Dashboard (Stage 5 observability):** `.venv/bin/uvicorn dashboard.backend:app --port 8123 --app-dir $(pwd)`
-  → http://localhost:8123. Live-tails `logs/events.jsonl` (every MCP tool call /
-  resource read / notification), shows the estate with damp gauges + Awaab
+  → http://localhost:8123. Live-tails `logs/events.jsonl` (MCP tool calls and
+  resource reads that reach their handler, and notifications), shows the estate with damp gauges + Awaab
   alerts, and has a "Simulate 4h sensor tick" button — the tick is the only
   writer; the MCP layer stays read-only (single-writer design).
+- **`POST /api/tick`:** advances the mock sensor estate by 4 hours and appends
+  rows to `mcp_server/data/sensors.json`. It has no authentication. The
+  dashboard is for local demo use only.
 - **Smoke test:** `.venv/bin/python smoke_test_mcp.py` (spawns the server over real STDIO).
 - Decisions 7–12 in `ADR.md`.
+
+## What this demo does not defend against
+
+Prompt injection. Text returned by tools and by `search_asset_docs` (repair
+descriptions, document chunks) goes into the model's context as data, and a
+model can be steered by instructions hidden in data. Read-only tools limit what
+a steered model can change; they do not stop the steering. The synthetic data
+here contains no instruction-like text, and no mitigation is claimed.
 
 ## RAG layer
 

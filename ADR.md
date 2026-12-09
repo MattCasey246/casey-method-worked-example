@@ -39,8 +39,9 @@ Stage 4D integration patterns apply is recorded here as an inspectable decision.
 ## MCP server + observability dashboard (built 16 Jul)
 
 7. **STDIO transport, not StreamableHTTP.** Local, single-client (Claude
-   Code / Inspector / the guarded agent), zero network surface, no auth story
-   needed. StreamableHTTP is the right choice when the server is remote or
+   Code / Inspector / a guarded agent that could sit on top), no listening
+   port on the tool server, no auth story needed. The dashboard is a separate
+   process and does listen on a local port. StreamableHTTP is the right choice when the server is remote or
    serves multiple concurrent clients (e.g. a shared org-wide housing-data
    service behind SSO) — that trade-off is the design point; recording it
    here is the answer.
@@ -52,15 +53,25 @@ Stage 4D integration patterns apply is recorded here as an inspectable decision.
    is the design discriminator.
 
 9. **The MCP surface is read-only; the world tick lives in the dashboard
-   backend.** No mutation tools exist on the server, so Thursday's guarded
-   agent physically cannot write — least-privilege enforced by construction,
-   not by prompt. The only writer of estate state is the dashboard's
+   backend.** No tool on the server changes estate data and no write tool
+   exists, so a guarded agent on top of it has no tool that changes the estate:
+   least privilege by construction in code, not by prompt. The only write the
+   server makes is the audit log (`logs/events.jsonl`). This is not an OS-level
+   guarantee: the server process runs as the user and could write if its code
+   changed; a read-only mount or a separate user would be needed for that. The only writer of estate state is the dashboard's
    `/api/tick` simulator, which stands in for the real world (sensors drift
    whether or not any AI is watching).
 
+    Limit of this decision: read-only tools bound the blast radius of a
+    steered model, not the steering. Tool output (repair text, document chunks)
+    is untrusted data that reaches model context, and no prompt-injection
+    mitigation is claimed in this repository.
+
 10. **Observability = one append-only JSONL event log, shared by writer and
-    viewer.** The MCP server appends every tool call, resource read and
-    notification (with args, duration, result counts) to `logs/events.jsonl`;
+    viewer.** The MCP server appends each tool call and resource read that reaches
+    its handler, and each notification (with args, duration, result counts), to
+    `logs/events.jsonl`. Calls rejected by argument validation, and a resource
+    read for an unknown property id, are not logged;
     the dashboard tails the file (SSE) rather than coupling to the server
     process. Either side can run alone; the log is the interface. This is the
     method's Stage 5 "structured logging of tool calls" requirement made visible.

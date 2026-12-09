@@ -1,4 +1,4 @@
-"""Typed models shared by the MCP server, dashboard backend and (later) the guarded agent.
+"""Typed models shared by the MCP server, dashboard backend and a guarded agent that could sit on top.
 
 Same housing/Awaab domain as dataset.jsonl so the whole demo tells one story.
 """
