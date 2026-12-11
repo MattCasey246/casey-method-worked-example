@@ -16,6 +16,14 @@ and are not reproduced here.
 > generated for this demonstration. Any resemblance to real properties, firms,
 > or persons is coincidental.
 
+## BSides London 2026 talk
+
+Slides and queries for *AI Inherits Permissions, Not People* (BSides London,
+Saturday 12 December 2026) are in [`talk/`](talk/): the
+[slides](talk/AI-Inherits-Permissions-BSides-London-2026.pdf) and the
+[Graph queries](talk/graph-queries.md). The demo's tool server is
+[`mcp_server/`](mcp_server/).
+
 ## What it demonstrates
 
 **Stage 4C — the safety-first evaluation gate.** Triages a free-text
