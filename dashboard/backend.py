@@ -14,9 +14,11 @@ import asyncio
 import datetime
 import json
 import random
+import threading
+import time
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 
 import sys
@@ -132,9 +134,37 @@ def docsearch(q: str, k: int = 3):
     return {"results": rag.search(q, k=k), "corpus": rag.corpus_stats()}
 
 
-@app.post("/api/tick")
+# Limits on the unauthenticated tick endpoint. The dashboard is for local demo
+# use: it should be reached on 127.0.0.1 only (the README command binds it
+# explicitly). The tick needs no request body, so the cap is small.
+TICK_MAX_BODY_BYTES = 1024
+TICK_MIN_INTERVAL_S = 1.0
+_tick_lock = threading.Lock()
+_last_tick = 0.0
+
+
+async def _tick_limits(request: Request):
+    declared = request.headers.get("content-length")
+    if declared is not None and (not declared.isdigit()
+                                 or int(declared) > TICK_MAX_BODY_BYTES):
+        raise HTTPException(status_code=413, detail="request body too large")
+    received = 0
+    async for chunk in request.stream():
+        received += len(chunk)
+        if received > TICK_MAX_BODY_BYTES:
+            raise HTTPException(status_code=413, detail="request body too large")
+    global _last_tick
+    with _tick_lock:
+        now = time.monotonic()
+        if now - _last_tick < TICK_MIN_INTERVAL_S:
+            raise HTTPException(status_code=429, detail="too many requests")
+        _last_tick = now
+
+
+@app.post("/api/tick", dependencies=[Depends(_tick_limits)])
 def tick():
-    """Advance the mock estate 4 hours. The dashboard's ONLY write."""
+    """Advance the mock estate 4 hours. No tool changes estate data; this
+    endpoint does, and like every call it writes the log."""
     sensors = _load("sensors.json")
     latest = _latest_by_property(sensors)
     new_rows = []
